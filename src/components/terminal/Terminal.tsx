@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowDown } from 'lucide-react'
+import { ArrowRight, LayoutGrid } from 'lucide-react'
 
 import { profile } from '#/data/profile'
+import { TabStrip } from '#/components/site/window-chrome'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 import { commands, complete, type CommandContext } from './commands'
@@ -60,6 +62,7 @@ export function Terminal() {
   const [input, setInput] = useState('')
   const [ready, setReady] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  const [maximized, setMaximized] = useState(false)
   const [history, setHistory] = useState<string[]>([])
   const [histIdx, setHistIdx] = useState<number | null>(null)
 
@@ -201,7 +204,17 @@ export function Terminal() {
       e.preventDefault()
       push(echoCommand(input + '^C'))
       setInput('')
+    } else if (e.key === 'Escape' && maximized) {
+      toggleMaximized()
     }
+  }
+
+  // maximize / restore: morph the window between its two layouts with a view transition
+  const toggleMaximized = () => {
+    const flip = () => flushSync(() => setMaximized((m) => !m))
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) flip()
+    else document.startViewTransition(flip)
+    inputRef.current?.focus()
   }
 
   return (
@@ -211,16 +224,30 @@ export function Terminal() {
         leaving && 'scale-[0.98] opacity-0',
       )}
     >
-      <div className="flex h-[min(640px,80dvh)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-term-border bg-term-bg shadow-[0_30px_80px_rgba(0,0,0,.6)]">
-        {/* title bar */}
-        <div className="relative flex items-center gap-2 border-b border-term-border bg-term-bar px-4 py-2.5">
-          <span className="size-3 rounded-full bg-[#ff5f57]" />
-          <span className="size-3 rounded-full bg-[#febc2e]" />
-          <span className="size-3 rounded-full bg-[#28c840]" />
-          <span className="absolute left-1/2 -translate-x-1/2 font-mono text-xs text-term-muted">
-            {profile.handle}@portfolio: ~
-          </span>
-        </div>
+      <div
+        style={{ viewTransitionName: 'terminal-window' }}
+        className={cn(
+          'flex flex-col overflow-hidden bg-term-bg',
+          maximized
+            ? 'fixed inset-0 z-50'
+            : 'h-[min(600px,70dvh)] w-full max-w-4xl rounded-xl border border-term-border shadow-[0_30px_80px_rgba(0,0,0,.6)]',
+        )}
+      >
+        <TabStrip
+          title={`${profile.handle}@portfolio: ~`}
+          maximized={maximized}
+          renderMaximize={({ className, icon }) => (
+            <button
+              type="button"
+              onClick={toggleMaximized}
+              aria-label={maximized ? 'Restore terminal' : 'Maximize terminal'}
+              aria-pressed={maximized}
+              className={className}
+            >
+              {icon}
+            </button>
+          )}
+        />
 
         {/* screen */}
         <div
@@ -262,27 +289,27 @@ export function Terminal() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-xs text-term-muted">
-        <span>
+      <div className="flex flex-col items-center gap-3">
+        <Button
+          size="lg"
+          onClick={() => launchSite()}
+          className="group h-12 rounded-full bg-term-green px-7 font-sans text-base font-semibold text-term-bg shadow-[0_0_0_1px_color-mix(in_oklab,var(--term-green)_60%,transparent),0_10px_40px_-8px_color-mix(in_oklab,var(--term-green)_70%,transparent)] hover:-translate-y-0.5 hover:bg-term-green hover:shadow-[0_0_0_1px_var(--term-green),0_14px_50px_-6px_color-mix(in_oklab,var(--term-green)_85%,transparent)] focus-visible:ring-term-green/50 has-[>svg]:px-7 [&_svg:not([class*='size-'])]:size-5"
+        >
+          <LayoutGrid />
+          View portfolio
+          <ArrowRight className="transition-transform group-hover:translate-x-1" />
+        </Button>
+        <span className="font-mono text-xs text-term-muted">
           {ready ? (
             <>
-              type <kbd className="kbd">help</kbd> to explore
+              or type <kbd className="kbd">help</kbd> to explore the terminal
             </>
           ) : (
             <>
-              press <kbd className="kbd">Enter</kbd> to skip
+              press <kbd className="kbd">Enter</kbd> to skip the intro
             </>
           )}
         </span>
-        <span>·</span>
-        <Button
-          variant="link"
-          size="sm"
-          className="h-auto p-0 font-mono text-xs text-term-green"
-          onClick={() => launchSite()}
-        >
-          open the site <ArrowDown />
-        </Button>
       </div>
     </section>
   )

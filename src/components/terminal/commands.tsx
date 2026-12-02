@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { profile } from '#/data/profile'
+import { profile, type Project } from '#/data/profile'
 
 export type CommandContext = {
   history: string[]
@@ -29,7 +29,27 @@ const Key = ({ children }: { children: ReactNode }) => (
   <span className="text-term-green">{children}</span>
 )
 
-const SECTIONS = ['about', 'projects', 'skills', 'contact'] as const
+const allWork = (): Project[] => [...profile.projects, ...profile.research]
+
+const WorkListing = ({ items }: { items: Project[] }) => (
+  <div className="space-y-2">
+    {items.map((p) => (
+      <div key={p.slug}>
+        <span className="text-term-yellow">▸ {p.name}</span>{' '}
+        {p.status && <span className="text-term-blue">({p.status.replace('-', ' ')})</span>}{' '}
+        <span className="text-term-muted">[{p.tags.join(', ')}]</span>
+        <div className="pl-4">{p.description}</div>
+        {(p.live || p.repo) && (
+          <div className="pl-4 text-term-muted">
+            open with: <Key>open {p.slug}</Key>
+          </div>
+        )}
+      </div>
+    ))}
+  </div>
+)
+
+const SECTIONS = ['about', 'skills', 'contact', 'projects', 'research'] as const
 
 export const commands: Record<string, Command> = {
   help: {
@@ -74,31 +94,28 @@ export const commands: Record<string, Command> = {
 
   projects: {
     description: 'things I have built',
-    run: () => (
-      <div className="space-y-2">
-        {profile.projects.map((p) => (
-          <div key={p.slug}>
-            <span className="text-term-yellow">▸ {p.name}</span>{' '}
-            <span className="text-term-muted">[{p.tags.join(', ')}]</span>
-            <div className="pl-4">{p.description}</div>
-            <div className="pl-4 text-term-muted">
-              open with: <Key>open {p.slug}</Key>
-            </div>
-          </div>
-        ))}
-      </div>
-    ),
+    run: () => <WorkListing items={profile.projects} />,
+  },
+
+  research: {
+    description: 'hockey analytics research, built & planned',
+    run: () => <WorkListing items={profile.research} />,
   },
 
   open: {
     description: 'open a project in a new tab',
     usage: 'open <project>',
     run: ([slug]) => {
-      const p = profile.projects.find((x) => x.slug === slug)
+      const p = allWork().find((x) => x.slug === slug)
       if (!slug) return <span className="text-term-red">usage: open &lt;project&gt; — see `projects`</span>
       if (!p) return <span className="text-term-red">open: no such project: {slug}</span>
       const url = p.live ?? p.repo
-      if (!url) return <span className="text-term-red">open: {slug} has no link yet</span>
+      if (!url)
+        return (
+          <span className="text-term-red">
+            open: {slug} has no link yet{p.status === 'planned' ? ' (it is still planned)' : ''}
+          </span>
+        )
       window.open(url, '_blank', 'noopener')
       return <span>opening <Link href={url}>{url}</Link> …</span>
     },
@@ -226,7 +243,7 @@ export function complete(input: string): string | null {
   }
   const partial = rest[rest.length - 1]
   const pool =
-    cmd === 'open' ? profile.projects.map((p) => p.slug) : cmd === 'cd' ? [...SECTIONS] : []
+    cmd === 'open' ? allWork().map((p) => p.slug) : cmd === 'cd' ? [...SECTIONS] : []
   const matches = pool.filter((x) => x.startsWith(partial))
   return matches.length === 1 ? `${cmd} ${matches[0]}` : null
 }

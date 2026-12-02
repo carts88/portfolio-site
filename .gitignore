@@ -11,3 +11,6 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+
+# original media (may contain GPS/location metadata) — never deploy or commit
+media-originals/

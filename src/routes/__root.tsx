@@ -20,7 +20,7 @@ export const Route = createRootRoute({
       },
       {
         name: 'description',
-        content: profile.tagline,
+        content: profile.about[0],
       },
     ],
     links: [

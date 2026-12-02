@@ -169,8 +169,83 @@
   border-radius: 4px;
 }
 
+/* ── main site bits ── */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--term-fg) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--term-fg) 5%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black 30%, transparent 75%);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(ellipse 50% 45% at 20% 35%, color-mix(in oklab, var(--term-green) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 40% at 85% 20%, color-mix(in oklab, var(--term-blue) 10%, transparent), transparent 70%);
+}
+
+/* soft green glow that fades in behind a project card's content on hover */
+.project-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 70% 60% at 0% 0%,
+    color-mix(in oklab, var(--term-green) 10%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 300ms;
+}
+.project-card:hover::before,
+.project-card:focus-within::before {
+  opacity: 1;
+}
+
+/* ── maximize animations (view transitions) ───────────────────
+   A card grows into its project page (.work-window), and the terminal
+   morphs between its windowed and maximized layouts. */
+::view-transition-group(.work-window),
+::view-transition-group(terminal-window) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  border-radius: 12px;
+}
+/* pin both snapshots to the top-left instead of stretching one to fit the other */
+::view-transition-old(.work-window),
+::view-transition-new(.work-window),
+::view-transition-old(terminal-window),
+::view-transition-new(terminal-window) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+::view-transition-old(.work-window) {
+  animation: vt-fade-out 180ms ease-out both;
+}
+::view-transition-new(.work-window) {
+  animation: vt-fade-in 300ms 120ms ease-out both;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cursor-block {
     animation: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
